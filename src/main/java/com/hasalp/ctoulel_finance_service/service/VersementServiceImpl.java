@@ -1,6 +1,7 @@
 package com.hasalp.ctoulel_finance_service.service;
 
 
+import com.hasalp.ctoulel_finance_service.client.MembreServiceClient;
 import com.hasalp.ctoulel_finance_service.dto.VersementRequestDTO;
 import com.hasalp.ctoulel_finance_service.dto.VersementResponseDTO;
 import com.hasalp.ctoulel_finance_service.exception.BusinessException;
@@ -8,9 +9,13 @@ import com.hasalp.ctoulel_finance_service.exception.ResourceNotFoundException;
 import com.hasalp.ctoulel_finance_service.mapper.VersementMapper;
 import com.hasalp.ctoulel_finance_service.model.Versement;
 import com.hasalp.ctoulel_finance_service.repository.VersementRepository;
+import com.hasalp.ctoulel_finance_service.security.AuthenticatedUser;
 import com.hasalp.ctoulel_finance_service.validator.VersementValidator;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -23,6 +28,7 @@ public class VersementServiceImpl implements VersementService {
     private final VersementRepository repository;
     private final VersementMapper mapper;
     private final VersementValidator validator;
+    private final MembreServiceClient membreServiceClient;
 
     @Override
     @Transactional
@@ -71,10 +77,32 @@ public class VersementServiceImpl implements VersementService {
 
     @Override
     public List<VersementResponseDTO> getByMembreAndAnnee(Long membreId, Integer annee) {
+        assertCanViewMembre(membreId);
         return repository.findByMembreIdAndAnnee(membreId, annee)
                 .stream()
                 .map(mapper::toDto)
                 .toList();
+    }
+
+    /**
+     * ADMIN/COMPTABLE consultent la situation de n'importe quel membre ; tout
+     * autre role ne peut consulter que le membre associe a son propre compte
+     * (resolu via member-service, le JWT ne portant pas directement le
+     * membreId).
+     */
+    private void assertCanViewMembre(Long membreId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        boolean isPrivileged = auth.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_COMPTABLE"));
+        if (isPrivileged) {
+            return;
+        }
+
+        AuthenticatedUser user = (AuthenticatedUser) auth.getPrincipal();
+        Long ownMembreId = user.userId() != null ? membreServiceClient.findOwnMembreId(user.userId()) : null;
+        if (ownMembreId == null || !ownMembreId.equals(membreId)) {
+            throw new AccessDeniedException("Vous ne pouvez consulter que vos propres cotisations");
+        }
     }
 
 
