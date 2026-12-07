@@ -1,23 +1,18 @@
 package com.hasalp.ctoulel_finance_service.security;
 
-import jakarta.servlet.http.HttpServletResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
-
-    private static final Logger log = LoggerFactory.getLogger(SecurityConfig.class);
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final TenantContextFilter tenantContextFilter;
@@ -38,23 +33,27 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         // 401 → pas authentifié / token invalide
                         .authenticationEntryPoint((request, response, authException) -> {
-                                log.warn("DEBUG entryPoint: method={} uri={} auth={} exClass={} exMsg={}",
-                                        request.getMethod(), request.getRequestURI(),
-                                        SecurityContextHolder.getContext().getAuthentication(),
-                                        authException.getClass().getName(), authException.getMessage());
-                                response.sendError(
-                                        HttpServletResponse.SC_UNAUTHORIZED,
-                                        "Token invalide ou utilisateur non authentifié"
+                                response.setStatus(401);
+                                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                                response.getWriter().write(
+                                        "{\"message\":\"Token invalide ou utilisateur non authentifié\"}"
                                 );
                         })
-                        // 403 → authentifié mais pas autorisé (pas ADMIN)
+                        // 403 → authentifié mais pas autorisé (pas COMPTABLE)
+                        //
+                        // Note: on ecrit la reponse directement (setStatus +
+                        // getWriter) plutot que response.sendError(). sendError()
+                        // declenche un forward interne Spring Boot vers /error,
+                        // qui retraverse la chaine de securite ; JwtAuthenticationFilter
+                        // (OncePerRequestFilter) ne se reexecute pas sur ce forward,
+                        // donc plus aucune authentification n'est presente, /error
+                        // echoue sur anyRequest().authenticated(), et le vrai 403
+                        // se retrouve ecrase par un 401 "non authentifie".
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
-                                log.warn("DEBUG accessDeniedHandler: method={} uri={} auth={}",
-                                        request.getMethod(), request.getRequestURI(),
-                                        SecurityContextHolder.getContext().getAuthentication());
-                                response.sendError(
-                                        HttpServletResponse.SC_FORBIDDEN,
-                                        "Accès refusé : rôle COMPTABLE requis"
+                                response.setStatus(403);
+                                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                                response.getWriter().write(
+                                        "{\"message\":\"Accès refusé : rôle COMPTABLE requis\"}"
                                 );
                         })
                 )
