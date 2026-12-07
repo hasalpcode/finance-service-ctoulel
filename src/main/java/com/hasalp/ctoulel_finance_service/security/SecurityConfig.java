@@ -34,6 +34,7 @@ public class SecurityConfig {
                         // 401 → pas authentifié / token invalide
                         .authenticationEntryPoint((request, response, authException) -> {
                                 response.setStatus(401);
+                                response.setCharacterEncoding("UTF-8");
                                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                                 response.getWriter().write(
                                         "{\"message\":\"Token invalide ou utilisateur non authentifié\"}"
@@ -51,6 +52,7 @@ public class SecurityConfig {
                         // se retrouve ecrase par un 401 "non authentifie".
                         .accessDeniedHandler((request, response, accessDeniedException) -> {
                                 response.setStatus(403);
+                                response.setCharacterEncoding("UTF-8");
                                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                                 response.getWriter().write(
                                         "{\"message\":\"Accès refusé : rôle COMPTABLE requis\"}"
