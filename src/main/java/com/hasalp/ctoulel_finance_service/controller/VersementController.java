@@ -4,6 +4,7 @@ package com.hasalp.ctoulel_finance_service.controller;
 import com.hasalp.ctoulel_finance_service.dto.VersementRequestDTO;
 import com.hasalp.ctoulel_finance_service.dto.VersementResponseDTO;
 import com.hasalp.ctoulel_finance_service.service.VersementService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +18,7 @@ public class VersementController {
     private final VersementService service;
 
     @PostMapping
-    public List<VersementResponseDTO> create(@RequestBody VersementRequestDTO dto) {
+    public List<VersementResponseDTO> create(@Valid @RequestBody VersementRequestDTO dto) {
         return service.create(dto);
     }
 
@@ -41,7 +42,7 @@ public class VersementController {
     }
 
     @PutMapping("/{versementId}")
-    public VersementResponseDTO update(@PathVariable Long versementId, @RequestBody VersementRequestDTO dto) {
+    public VersementResponseDTO update(@PathVariable Long versementId, @Valid @RequestBody VersementRequestDTO dto) {
         return service.update(versementId, dto);
     }
 

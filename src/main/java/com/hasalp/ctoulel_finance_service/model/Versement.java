@@ -27,7 +27,7 @@ public class Versement extends TenantAwareEntity {
     @Column(nullable = false)
     private String mois;
 
-    @Column(nullable = true)
+    @Column(nullable = false)
     private Integer annee;
 
 
