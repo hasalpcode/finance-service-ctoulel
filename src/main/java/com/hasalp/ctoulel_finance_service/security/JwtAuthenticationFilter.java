@@ -46,7 +46,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         Claims claims = jwtService.extractAllClaims(token);
 
-        String userId = claims.getSubject();
+        String email = claims.getSubject();
+        Long userId = claims.get("userId", Long.class);
         List<String> roles = claims.get("roles", List.class);
 
         var authorities = roles.stream()
@@ -55,7 +56,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         UsernamePasswordAuthenticationToken authentication =
                 new UsernamePasswordAuthenticationToken(
-                        userId,
+                        new AuthenticatedUser(email, userId),
                         null,
                         authorities
                 );
