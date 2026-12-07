@@ -18,7 +18,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -40,17 +39,16 @@ public class VersementServiceImpl implements VersementService {
 
         validator.validate(dto);
 
-        LocalDateTime now = LocalDateTime.now();
-
         List<Versement> versements = dto.membreIds().stream()
-                .map(membreId -> {
-                    Versement v = mapper.toEntity(membreId, dto);
-//                    v.setDateVersement(now);
-                    return v;
-                })
+                .map(membreId -> mapper.toEntity(membreId, dto))
                 .toList();
 
         List<Versement> saved = repository.saveAll(versements);
+        // dateVersement est genere par Hibernate (@CreationTimestamp) au
+        // moment de l'INSERT reel, pas au persist() : sans flush ici, le
+        // champ reste null dans ces instances jusqu'au commit de la
+        // transaction, donc toujours null dans la reponse de create().
+        repository.flush();
 
         return saved.stream()
                 .map(mapper::toDto)
